@@ -13,6 +13,13 @@ export type Message = {
   usage?: TokenUsage;
   provider?: string;
   attachmentName?: string;
+  sources?: MessageSource[];
+};
+
+export type MessageSource = {
+  fileName: string;
+  chunkIndex: number;
+  excerpt: string;
 };
 
 export type ChatConversation = {

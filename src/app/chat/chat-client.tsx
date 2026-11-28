@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "../../components/chat/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import {
@@ -14,9 +15,36 @@ import { logOut } from "../actions";
 import { ChatComposer } from "../../components/chat/chat-composer";
 import { toClientAttachment } from "../../components/chat/file-attachment";
 import { MessageList } from "../../components/chat/message-list";
-import type { ClientAttachment, Message, TokenUsage } from "../../components/chat/types";
+import type { ClientAttachment, Message, MessageSource, TokenUsage } from "../../components/chat/types";
 import { parseSseEvents } from "./sse-events";
 import { useChatConversations } from "./use-chat-conversations";
+
+const promptSuggestions = [
+  "สรุปประเด็นสำคัญของเอกสารนี้",
+  "อธิบายขั้นตอนการทำงานตามเอกสารทีละข้อ",
+  "เอกสารนี้มีข้อควรระวังอะไรบ้าง",
+  "ทำคำถามทบทวน 5 ข้อจากเนื้อหานี้",
+];
+
+function friendlyError(message: string) {
+  const text = message.toLowerCase();
+  if (text.includes("too large") || text.includes("size") || text.includes("ใหญ่")) {
+    return "ไฟล์ใหญ่เกินกำหนด ลองแบ่งเป็นไฟล์เล็กลงแล้วอัปโหลดใหม่";
+  }
+  if (text.includes("unsupported") || text.includes("type") || text.includes("pdf or txt")) {
+    return "รองรับเฉพาะไฟล์ PDF และ TXT";
+  }
+  if (text.includes("429") || text.includes("quota") || text.includes("rate")) {
+    return "ระบบ AI ถูกใช้งานหนักอยู่ รอสักครู่แล้วลองส่งใหม่";
+  }
+  if (text.includes("network") || text.includes("fetch")) {
+    return "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่";
+  }
+  if (text.includes("delete")) {
+    return "ลบแชทไม่สำเร็จ ลองใหม่อีกครั้ง";
+  }
+  return message ? `เกิดข้อผิดพลาด: ${message}` : "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง";
+}
 
 type Theme = "dark" | "light";
 
@@ -68,7 +96,7 @@ function Avatar({ label, image, compact = false }: { label: string; image?: stri
   }
   return (
     <span
-      className={`grid shrink-0 place-items-center rounded-full bg-[#e8e8e8] text-sm font-bold text-black ${
+      className={`grid shrink-0 place-items-center rounded-full bg-hover text-sm font-bold text-on-accent ${
         compact ? "h-8 w-8" : "h-9 w-9"
       }`}
     >
@@ -112,14 +140,12 @@ function SettingsDialog({
 }) {
   const accountName = displayName(name, email);
   const isLight = theme === "light";
-  const panelClass = isLight
-    ? "border-[#d9dce2] bg-[#f7f7f8] text-[#111]"
-    : "border-[#262626] bg-[#111214] text-white";
-  const mutedTextClass = isLight ? "text-[#666b74]" : "text-[#9b9b9b]";
+  const panelClass = "border-line bg-surface text-ink";
+  const mutedTextClass = "text-muted";
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 grid place-items-center bg-[rgba(31,30,27,0.35)] px-4 backdrop-blur-sm"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -132,84 +158,47 @@ function SettingsDialog({
         transition={{ duration: 0.2 }}
       >
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-xl font-semibold tracking-tight">Settings</h2>
+          <h2 className="font-serif text-xl font-normal tracking-tight">ตั้งค่า</h2>
           <button
-            className="grid h-9 w-9 place-items-center rounded-full text-[#9b9b9b] transition hover:bg-[#222] hover:text-white"
+            className="grid h-9 w-9 place-items-center rounded-full text-muted transition hover:bg-hover hover:text-ink"
             type="button"
             onClick={onClose}
             aria-label="Close settings"
           >
-            x
+            <Icon name="x" />
           </button>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-[170px_minmax(0,1fr)]">
-          <nav className="grid content-start gap-1 text-sm font-semibold">
-            {["Account", "Appearance", "Behavior", "Data Controls"].map(
-              (item, index) => (
-                <button
-                  key={item}
-                  className={`rounded-xl px-4 py-3 text-left transition ${
-                    index === 0
-                      ? isLight
-                        ? "bg-[#e6e7eb] text-[#111]"
-                        : "bg-[#2a2a2a] text-white"
-                      : isLight
-                        ? "text-[#555a63] hover:bg-[#eceef2] hover:text-[#111]"
-                        : "text-[#cfcfcf] hover:bg-[#202020] hover:text-white"
-                  }`}
-                  type="button"
-                >
-                  {item}
-                </button>
-              ),
-            )}
-          </nav>
-
+        <div className="grid gap-5">
           <div className="min-w-0">
-            <div className={`flex items-center gap-4 border-b pb-5 ${isLight ? "border-[#d9dce2]" : "border-[#262626]"}`}>
+            <div className={`flex items-center gap-4 border-b pb-5 border-line`}>
               <Avatar label={accountName} image={image} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{accountName}</p>
                 <p className={`truncate text-sm ${mutedTextClass}`}>{email}</p>
               </div>
-              <button
-                className="ml-auto rounded-xl border border-[#373737] px-4 py-2 text-sm font-semibold text-[#f2f2f2] transition hover:border-[#666]"
-                type="button"
-              >
-                Manage
-              </button>
             </div>
 
-            <div className={`divide-y text-sm ${isLight ? "divide-[#d9dce2]" : "divide-[#262626]"}`}>
+            <div className={`divide-y text-sm divide-line`}>
               <div className="flex items-center justify-between gap-4 py-5">
                 <div>
-                  <p className="font-semibold">Language</p>
-                  <p className={`mt-1 ${mutedTextClass}`}>System default</p>
-                </div>
-                <button className="rounded-xl border border-[#373737] px-4 py-2 font-semibold transition hover:border-[#666]" type="button">
-                  Change
-                </button>
-              </div>
-              <div className="flex items-center justify-between gap-4 py-5">
-                <div>
-                  <p className="font-semibold">Theme</p>
+                  <p className="font-semibold">ธีม</p>
                   <p className={`mt-1 ${mutedTextClass}`}>
-                    {isLight ? "Light" : "Dark"}
+                    {isLight ? "สว่าง" : "มืด"}
                   </p>
                 </div>
                 <button
-                  className="rounded-xl border border-[#373737] px-4 py-2 font-semibold transition hover:border-[#666]"
+                  className="rounded-xl border border-line px-4 py-2 font-semibold transition hover:border-line-strong"
                   type="button"
                   onClick={() => onThemeChange(isLight ? "dark" : "light")}
                 >
-                  {isLight ? "Use dark" : "Use light"}
+                  {isLight ? "ใช้ธีมมืด" : "ใช้ธีมสว่าง"}
                 </button>
               </div>
               <div className="flex items-center justify-between gap-4 py-5">
                 <div>
-                  <p className="font-semibold">Project sources</p>
-                  <p className={`mt-1 ${mutedTextClass}`}>Add PDF and TXT files from New Project.</p>
+                  <p className="font-semibold">เอกสารของโปรเจกต์</p>
+                  <p className={`mt-1 ${mutedTextClass}`}>เพิ่มไฟล์ PDF และ TXT ได้จากเมนูโปรเจกต์ใหม่</p>
                 </div>
               </div>
             </div>
@@ -270,13 +259,13 @@ function ProjectDialog({
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 grid place-items-center bg-[rgba(31,30,27,0.35)] px-4 backdrop-blur-md"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
     >
       <motion.section
-        className="w-full max-w-[672px] rounded-[22px] border border-[#24262a] bg-[#111214] p-5 text-white shadow-2xl"
+        className="w-full max-w-[672px] rounded-[22px] border border-line bg-surface p-5 text-ink shadow-2xl"
         initial={{ opacity: 0, scale: 0.96, y: 18 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 18 }}
@@ -285,46 +274,46 @@ function ProjectDialog({
         {step === "details" ? (
           <>
             <div className="mb-6 flex items-center gap-3">
-              <span className="text-xl text-[#ff8bd2]">o</span>
+              <span className="text-xl text-muted">o</span>
               <input
-                className="min-w-0 flex-1 bg-transparent text-xl font-semibold text-white outline-none placeholder:text-[#8c8c8c]"
+                className="min-w-0 flex-1 bg-transparent text-xl font-semibold text-ink outline-none placeholder:text-muted"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Project name"
                 autoFocus
               />
               <button
-                className="grid h-8 w-8 place-items-center rounded-full text-[#9b9b9b] transition hover:bg-[#222] hover:text-white"
+                className="grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-hover hover:text-ink"
                 type="button"
                 onClick={onClose}
                 aria-label="Close project dialog"
               >
-                x
+                <Icon name="x" />
               </button>
             </div>
 
             <label className="grid gap-3 text-sm font-semibold">
               Project Instructions
               <textarea
-                className="min-h-[132px] resize-none rounded-xl border border-[#303238] bg-[#111214] px-3 py-3 text-sm font-medium text-white outline-none placeholder:text-[#8c8c8c] focus:border-[#565a63]"
+                className="min-h-[132px] resize-none rounded-xl border border-line bg-surface px-3 py-3 text-sm font-medium text-ink outline-none placeholder:text-muted focus:border-line-strong"
                 value={instructions}
                 onChange={(event) => setInstructions(event.target.value)}
                 placeholder="Add instructions about the tone, style, and persona you want the assistant to adopt."
               />
             </label>
 
-            {error ? <p className="mt-3 text-sm font-semibold text-[#ff9b9b]">{error}</p> : null}
+            {error ? <p className="mt-3 text-sm font-semibold text-danger">{error}</p> : null}
 
             <div className="mt-4 flex justify-end gap-2">
               <button
-                className="rounded-xl border border-[#33363d] px-4 py-2 text-sm font-semibold transition hover:border-[#666]"
+                className="rounded-xl border border-line px-4 py-2 text-sm font-semibold transition hover:border-line-strong"
                 type="button"
                 onClick={onClose}
               >
                 Cancel
               </button>
               <button
-                className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-[#e8e8e8]"
+                className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition hover:bg-hover"
                 type="button"
                 onClick={() => {
                   if (!name.trim()) {
@@ -344,15 +333,15 @@ function ProjectDialog({
             <div className="mb-1 flex items-center justify-between">
               <h2 className="text-xl font-semibold tracking-tight">Project Sources</h2>
               <button
-                className="grid h-8 w-8 place-items-center rounded-full text-[#9b9b9b] transition hover:bg-[#222] hover:text-white"
+                className="grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-hover hover:text-ink"
                 type="button"
                 onClick={onClose}
                 aria-label="Close project sources"
               >
-                x
+                <Icon name="x" />
               </button>
             </div>
-            <p className="mb-6 text-sm text-[#9b9b9b]">
+            <p className="mb-6 text-sm text-muted">
               Provide context for your project so the assistant can use it to answer questions.
             </p>
 
@@ -372,20 +361,20 @@ function ProjectDialog({
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <span>Files</span>
-                <span className="text-[#9b9b9b]">({files.length})</span>
+                <span className="text-muted">({files.length})</span>
               </div>
               <button
-                className="grid h-9 w-9 place-items-center rounded-xl border border-[#33363d] text-xl leading-none transition hover:border-[#666] hover:bg-[#1d1d1d]"
+                className="grid h-9 w-9 place-items-center rounded-xl border border-line text-xl leading-none transition hover:border-line-strong hover:bg-hover"
                 type="button"
                 onClick={() => projectFileInputRef.current?.click()}
                 title="Add files"
               >
-                +
+                <Icon name="plus" className="h-5 w-5" />
               </button>
             </div>
 
             <div
-              className="grid min-h-[160px] place-items-center rounded-xl border border-dashed border-[#2a2d34] bg-[#101114] px-4 py-6 text-center"
+              className="grid min-h-[160px] place-items-center rounded-xl border border-dashed border-line bg-surface px-4 py-6 text-center"
               onDragOver={(event) => event.preventDefault()}
               onDrop={handleDrop}
             >
@@ -394,11 +383,11 @@ function ProjectDialog({
                   {files.map((file, index) => (
                     <div
                       key={`${file.name}-${index}`}
-                      className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#252830] bg-[#15161a] px-3 py-2 text-sm"
+                      className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2 text-sm"
                     >
                       <span className="truncate font-semibold">{file.name}</span>
                       <button
-                        className="text-[#9b9b9b] transition hover:text-white"
+                        className="text-muted transition hover:text-ink"
                         type="button"
                         onClick={() =>
                           setFiles((current) => current.filter((_, fileIndex) => fileIndex !== index))
@@ -412,23 +401,23 @@ function ProjectDialog({
               ) : (
                 <div>
                   <p className="font-semibold">Drag & drop files here</p>
-                  <p className="mt-1 text-sm text-[#9b9b9b]">or use the button above</p>
+                  <p className="mt-1 text-sm text-muted">or use the button above</p>
                 </div>
               )}
             </div>
 
-            {error ? <p className="mt-3 text-sm font-semibold text-[#ff9b9b]">{error}</p> : null}
+            {error ? <p className="mt-3 text-sm font-semibold text-danger">{error}</p> : null}
 
             <div className="mt-6 flex items-center justify-between gap-3">
               <button
-                className="text-sm font-semibold text-[#9b9b9b] transition hover:text-white"
+                className="text-sm font-semibold text-muted transition hover:text-ink"
                 type="button"
                 onClick={createProject}
               >
                 Add sources later
               </button>
               <button
-                className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-[#e8e8e8]"
+                className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition hover:bg-hover"
                 type="button"
                 onClick={createProject}
               >
@@ -446,10 +435,12 @@ export function ChatClient({
   email,
   name,
   image,
+  initialPrompt,
 }: {
   email?: string | null;
   name?: string | null;
   image?: string | null;
+  initialPrompt?: string;
 }) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [currentWorkspaceId, setCurrentWorkspaceId] = useState<string | null>(null);
@@ -467,15 +458,16 @@ export function ChatClient({
     updateConversationMessages,
     updateDraftTitle,
   } = useChatConversations(currentWorkspaceId);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initialPrompt ?? "");
   const [error, setError] = useState("");
   const [attachedFile, setAttachedFile] = useState<ClientAttachment | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("knowledge-assistant-theme");
@@ -537,6 +529,24 @@ export function ChatClient({
   const emptyChat = isEmptyChat(messages);
 
   useEffect(() => {
+    if (!initialPrompt) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    params.delete("q");
+    const query = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  }, [initialPrompt]);
+
+  const conversationDocuments = Array.from(
+    new Set(messages.map((message) => message.attachmentName).filter((name): name is string => Boolean(name))),
+  );
+  const lastMessage = messages[messages.length - 1];
+  const isProcessingDocument =
+    isStreaming && lastMessage?.role === "assistant" && !lastMessage.content && Boolean(messages[messages.length - 2]?.attachmentName);
+  const sourceCount = messages.reduce((total, message) => total + (message.sources?.length ?? 0), 0);
+
+  useEffect(() => {
     if (hydratedLandingPromptRef.current) {
       return;
     }
@@ -569,18 +579,23 @@ export function ChatClient({
   }
 
   function handleNewChat() {
+    setIsMobileNavOpen(false);
     createNewConversation();
     resetComposer();
   }
 
   function handleSelectConversation(conversationId: string) {
+    setIsMobileNavOpen(false);
     selectConversation(conversationId);
     resetComposer();
   }
 
-  function handleDeleteConversation(conversationId: string) {
+  function handleDeleteConversation(conversationId: string, title: string) {
+    if (!window.confirm(`ลบแชท "${title}" ใช่ไหม? ลบแล้วกู้คืนไม่ได้`)) {
+      return;
+    }
     deleteConversation(conversationId).catch((error) => {
-      setError(error instanceof Error ? error.message : "Unable to delete chat.");
+      setError(friendlyError(error instanceof Error ? error.message : ""));
     });
     resetComposer();
   }
@@ -698,6 +713,16 @@ export function ChatClient({
             );
           }
 
+          if (event.name === "sources") {
+            updateConversationMessages(conversationId, (current) =>
+              current.map((message) =>
+                message.id === assistantId
+                  ? { ...message, sources: (data.sources ?? []) as MessageSource[] }
+                  : message,
+              ),
+            );
+          }
+
           if (event.name === "provider") {
             updateConversationMessages(conversationId, (current) =>
               current.map((message) =>
@@ -715,9 +740,9 @@ export function ChatClient({
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
-        setError("Response stopped.");
+        setError("หยุดการตอบแล้ว");
       } else {
-        setError(error instanceof Error ? error.message : "Something went wrong.");
+        setError(friendlyError(error instanceof Error ? error.message : ""));
       }
     } finally {
       setIsStreaming(false);
@@ -738,7 +763,7 @@ export function ChatClient({
       setError("");
     } catch (error) {
       setAttachedFile(null);
-      setError(error instanceof Error ? error.message : "Unable to attach file.");
+      setError(friendlyError(error instanceof Error ? error.message : ""));
       event.target.value = "";
     }
   }
@@ -761,49 +786,48 @@ export function ChatClient({
       isSidebarCollapsed ? "justify-center px-0" : "gap-3 px-3"
     } ${
       active
-        ? isLightTheme
-          ? "bg-[#eceef2] text-[#111] hover:bg-[#e3e5ea]"
-          : "bg-[#1d1d1d] text-white hover:bg-[#292929]"
-        : isLightTheme
-          ? "text-[#555a63] hover:bg-[#f0f1f4] hover:text-[#111]"
-          : "text-[#d0d0d0] hover:bg-[#191919] hover:text-white"
+        ? "bg-hover text-ink"
+        : "text-muted hover:bg-hover hover:text-ink"
     }`;
   }
 
-  const isLightTheme = theme === "light";
-
   return (
     <div
-      className={`relative z-10 flex h-screen min-h-0 ${
-        isLightTheme ? "bg-[#f7f7f8] text-[#111]" : "bg-[#030303] text-white"
+      className={`relative z-10 flex h-screen min-h-0 bg-canvas text-ink ${
+        theme === "dark" ? "dark" : ""
       }`}
     >
+      {isMobileNavOpen ? (
+        <button
+          className="fixed inset-0 z-30 bg-[rgba(31,30,27,0.3)] lg:hidden"
+          type="button"
+          aria-label="ปิดเมนู"
+          onClick={() => setIsMobileNavOpen(false)}
+        />
+      ) : null}
+
       <motion.aside
-        className={`hidden min-h-0 shrink-0 border-r px-2 py-4 lg:flex lg:flex-col ${
-          isLightTheme
-            ? "border-[#dedfe4] bg-white"
-            : "border-[#171717] bg-[#050505]"
-        }`}
-        animate={{ width: isSidebarCollapsed ? 64 : 252 }}
+        className={`${isMobileNavOpen ? "fixed inset-y-0 left-0 z-40 flex flex-col shadow-xl" : "hidden"} min-h-0 shrink-0 border-r border-line bg-sidebar px-2 py-4 lg:static lg:z-auto lg:flex lg:flex-col lg:shadow-none`}
+        animate={{ width: isSidebarCollapsed && !isMobileNavOpen ? 64 : 252 }}
         transition={{ duration: 0.22, ease: "easeOut" }}
       >
         <div className={`mb-6 flex items-center ${isSidebarCollapsed ? "justify-center" : "justify-between px-1"}`}>
           <Link
             href="/chat"
-            className="grid h-9 w-9 place-items-center rounded-full border border-[#282828] text-sm font-semibold"
+            className="grid h-8 w-8 place-items-center rounded-lg bg-accent font-serif text-base text-on-accent"
             aria-label="Knowledge home"
           >
             K
           </Link>
           {!isSidebarCollapsed ? (
             <button
-              className="grid h-9 w-9 place-items-center rounded-xl text-[#8d8d8d] transition hover:bg-[#222] hover:text-white"
+              className="grid h-9 w-9 place-items-center rounded-xl text-muted transition hover:bg-hover hover:text-ink"
               type="button"
               aria-label="Collapse sidebar"
-              title="Collapse"
+              title="ย่อแถบด้านข้าง"
               onClick={() => setIsSidebarCollapsed(true)}
             >
-              &lt;&lt;
+              <Icon name="chevronLeft" />
             </button>
           ) : null}
         </div>
@@ -814,19 +838,19 @@ export function ChatClient({
             type="button"
             disabled={isStreaming || isHistoryLoading}
             onClick={handleNewChat}
-            title="New Chat"
+            title="แชทใหม่"
           >
-            <span className="w-5 text-center">+</span>
-            <NavLabel show={!isSidebarCollapsed}>New Chat</NavLabel>
+            <span className="grid w-5 place-items-center"><Icon name="plus" /></span>
+            <NavLabel show={!isSidebarCollapsed}>แชทใหม่</NavLabel>
           </button>
         </nav>
 
         <div className="mt-7 grid gap-3 text-sm">
           {!isSidebarCollapsed ? (
-            <label className="grid gap-2 px-3 text-xs font-semibold text-[#8d8d8d]">
+            <label className="grid gap-2 px-3 text-xs font-semibold text-muted">
               Workspace
               <select
-                className="h-10 rounded-md border border-[#262626] bg-[#101010] px-2 text-sm font-semibold text-white outline-none"
+                className="h-10 rounded-md border border-line bg-surface px-2 text-sm font-semibold text-ink outline-none"
                 value={currentWorkspaceId ?? ""}
                 onChange={(event) => {
                   setCurrentWorkspaceId(event.target.value || null);
@@ -844,26 +868,26 @@ export function ChatClient({
 
           <div>
             {!isSidebarCollapsed ? (
-              <div className="mb-2 flex items-center gap-2 px-3 text-xs font-semibold text-white">
-                <span>Projects</span>
-                <span className="text-[#8d8d8d]">v</span>
+              <div className="mb-2 flex items-center gap-2 px-3 text-xs font-semibold text-ink">
+                <span>โปรเจกต์</span>
+                
               </div>
             ) : null}
             <button
               className={sidebarItemClass()}
               type="button"
               onClick={() => setIsProjectDialogOpen(true)}
-              title="New Project"
+              title="โปรเจกต์ใหม่"
             >
-              <span className="w-5 text-center">+</span>
-              <NavLabel show={!isSidebarCollapsed}>New Project</NavLabel>
+              <span className="grid w-5 place-items-center"><Icon name="folder" /></span>
+              <NavLabel show={!isSidebarCollapsed}>โปรเจกต์ใหม่</NavLabel>
             </button>
             {!isSidebarCollapsed && projects.length ? (
               <div className="mt-1 grid gap-1">
                 {projects.map((project) => (
                   <button
                     key={project.id}
-                    className="min-w-0 truncate rounded-xl px-3 py-2 text-left text-sm font-semibold text-[#d0d0d0] transition hover:bg-[#141414] hover:text-white"
+                    className="min-w-0 truncate rounded-xl px-3 py-2 text-left text-sm font-semibold text-ink transition hover:bg-hover hover:text-ink"
                     type="button"
                     title={`${project.name} (${project.files.length} files)`}
                   >
@@ -876,9 +900,9 @@ export function ChatClient({
 
           <div className="min-h-0">
             {!isSidebarCollapsed ? (
-              <div className="mb-2 flex items-center gap-2 px-3 text-xs font-semibold text-white">
-                <span>History</span>
-                <span className="text-[#8d8d8d]">v</span>
+              <div className="mb-2 flex items-center gap-2 px-3 text-xs font-semibold text-ink">
+                <span>ประวัติแชท</span>
+                
               </div>
             ) : null}
             <div className="grid max-h-[42vh] gap-1 overflow-y-auto pr-1">
@@ -886,9 +910,9 @@ export function ChatClient({
                 <button
                   className={sidebarItemClass()}
                   type="button"
-                  title="History"
+                  title="ประวัติแชท"
                 >
-                  <span className="w-5 text-center">@</span>
+                  <span className="grid w-5 place-items-center"><Icon name="history" /></span>
                 </button>
               ) : conversations.length ? (
                 conversations.map((conversation) => (
@@ -897,8 +921,8 @@ export function ChatClient({
                     key={conversation.id}
                     className={`group flex min-w-0 items-center rounded-xl ${
                       conversation.id === activeConversation.id
-                        ? "bg-[#191919] text-white"
-                        : "text-[#d0d0d0] hover:bg-[#141414] hover:text-white"
+                        ? "bg-hover text-ink"
+                        : "text-ink hover:bg-hover hover:text-ink"
                     }`}
                   >
                     <button
@@ -911,19 +935,19 @@ export function ChatClient({
                       {displayTitle(conversation.title)}
                     </button>
                     <button
-                      className="px-3 text-xs font-semibold text-[#777] opacity-0 transition hover:text-white group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
+                      className="px-3 text-xs font-semibold text-muted opacity-0 transition hover:text-ink group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
                       type="button"
                       disabled={isStreaming || isHistoryLoading}
                       title={`Delete ${displayTitle(conversation.title)}`}
-                      onClick={() => handleDeleteConversation(conversation.id)}
+                      onClick={() => handleDeleteConversation(conversation.id, displayTitle(conversation.title))}
                     >
-                      x
+                      <Icon name="x" />
                     </button>
                   </motion.div>
                 ))
               ) : (
-                <p className="px-3 py-2 text-xs leading-5 text-[#777]">
-                  Your chats will appear here.
+                <p className="px-3 py-2 text-xs leading-5 text-muted">
+                  แชทของคุณจะแสดงที่นี่
                 </p>
               )}
             </div>
@@ -933,39 +957,39 @@ export function ChatClient({
         <div className="relative mt-auto pt-4">
           {isSidebarCollapsed ? (
             <button
-              className="mb-4 grid h-10 w-full place-items-center rounded-xl text-[#9b9b9b] transition hover:bg-[#1a1a1a] hover:text-white"
+              className="mb-4 grid h-10 w-full place-items-center rounded-xl text-muted transition hover:bg-hover hover:text-ink"
               type="button"
               aria-label="Expand sidebar"
-              title="Expand"
+              title="ขยายแถบด้านข้าง"
               onClick={() => setIsSidebarCollapsed(false)}
             >
-              &gt;&gt;
+              <Icon name="chevronRight" />
             </button>
           ) : null}
 
           <AnimatePresence>
             {isProfileOpen && !isSidebarCollapsed ? (
               <motion.div
-                className="absolute bottom-[64px] left-0 right-0 rounded-2xl border border-[#303030] bg-[#242424] p-2 shadow-2xl"
+                className="absolute bottom-[64px] left-0 right-0 rounded-2xl border border-line bg-surface p-2 shadow-2xl"
                 initial={{ opacity: 0, y: 8, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.98 }}
               >
                 <button
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-[#f0f0f0] transition hover:bg-[#303030]"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-ink transition hover:bg-hover"
                   type="button"
                   onClick={() => {
                     setIsSettingsOpen(true);
                     setIsProfileOpen(false);
                   }}
                 >
-                  <span className="w-4 text-center">o</span>
-                  <span>Settings</span>
+                  <Icon name="settings" />
+                  <span>ตั้งค่า</span>
                 </button>
                 <form action={logOut}>
-                  <button className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-[#f0f0f0] transition hover:bg-[#303030]">
-                    <span className="w-4 text-center">x</span>
-                    <span>Log out</span>
+                  <button className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-ink transition hover:bg-hover">
+                    <Icon name="logout" />
+                    <span>ออกจากระบบ</span>
                   </button>
                 </form>
               </motion.div>
@@ -973,7 +997,7 @@ export function ChatClient({
           </AnimatePresence>
 
           <button
-            className={`flex w-full min-w-0 items-center rounded-xl py-2 text-left transition hover:bg-[#141414] ${
+            className={`flex w-full min-w-0 items-center rounded-xl py-2 text-left transition hover:bg-hover ${
               isSidebarCollapsed ? "justify-center px-0" : "gap-3 px-2"
             }`}
             type="button"
@@ -984,7 +1008,7 @@ export function ChatClient({
             <NavLabel show={!isSidebarCollapsed}>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold">{accountName}</span>
-                <span className="block truncate text-xs text-[#9b9b9b]">{email}</span>
+                <span className="block truncate text-xs text-muted">{email}</span>
               </span>
             </NavLabel>
           </button>
@@ -993,13 +1017,17 @@ export function ChatClient({
 
       <section className="relative flex h-screen min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <div className="flex h-14 shrink-0 items-center justify-between px-4 text-sm font-semibold sm:px-8">
-          <Link
-            href="/chat"
-            className="grid h-9 w-9 place-items-center rounded-full border border-[#282828] text-sm lg:hidden"
-            aria-label="Knowledge home"
+          <button
+            className="grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-hover hover:text-ink lg:hidden"
+            type="button"
+            aria-label="เปิดเมนู"
+            onClick={() => setIsMobileNavOpen(true)}
           >
-            K
-          </Link>
+            <Icon name="menu" className="h-5 w-5" />
+          </button>
+          <p className="ml-3 truncate font-serif text-base font-normal text-ink">
+            {emptyChat ? "" : displayTitle(activeConversation.title)}
+          </p>
           <div className="ml-auto" />
         </div>
 
@@ -1011,11 +1039,11 @@ export function ChatClient({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.24 }}
             >
-              <span className="grid h-14 w-14 place-items-center rounded-full border border-[#313131] bg-[#0d0d0d] text-2xl font-semibold text-white">
-                K
+              <span className="text-3xl leading-none text-accent" aria-hidden="true">
+                &#10045;
               </span>
-              <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-                Knowledge
+              <h1 className="font-serif text-4xl font-normal tracking-tight text-ink sm:text-[2.75rem]">
+                สวัสดี, {accountName}
               </h1>
             </motion.div>
             <ChatComposer
@@ -1030,6 +1058,19 @@ export function ChatClient({
               onSubmit={handleSubmit}
               onStop={() => abortRef.current?.abort()}
             />
+            <div className="mt-5 flex max-w-[760px] flex-wrap justify-center gap-2 px-4">
+              {promptSuggestions.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-muted transition hover:border-line-strong hover:text-ink"
+                  type="button"
+                  onClick={() => handleInputChange(suggestion)}
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+            <p className="mt-4 text-xs text-muted">แนบไฟล์ PDF หรือ TXT ด้วยปุ่ม + แล้วถามจากเนื้อหาได้เลย</p>
           </div>
         ) : (
           <>
@@ -1049,11 +1090,58 @@ export function ChatClient({
         )}
 
         {workspaceError || historyError || error ? (
-          <div className="mx-auto mb-3 w-[min(100%-2rem,800px)] rounded-2xl border border-[#4d2424] bg-[#241010] px-4 py-3 text-sm font-semibold text-[#ffb4b4]">
+          <div className="mx-auto mb-3 w-[min(100%-2rem,800px)] rounded-2xl border border-danger-line bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
             {workspaceError || historyError || error}
           </div>
         ) : null}
       </section>
+
+      <aside className="hidden w-72 shrink-0 flex-col gap-5 border-l border-line bg-sidebar px-4 py-5 xl:flex">
+        <div>
+          <p className="font-serif text-base text-ink">เอกสารในแชทนี้</p>
+          <p className="mt-1 text-xs text-muted">ไฟล์ที่แนบและสถานะการประมวลผล</p>
+        </div>
+
+        <div className="grid gap-2">
+          {attachedFile ? (
+            <div className="flex items-center gap-2 rounded-xl border border-dashed border-line-strong bg-surface px-3 py-2.5 text-sm">
+              <Icon name="file" className="h-4 w-4 shrink-0 text-muted" />
+              <span className="min-w-0 flex-1 truncate">{attachedFile.name}</span>
+              <span className="shrink-0 text-xs text-muted">รอส่ง</span>
+            </div>
+          ) : null}
+          {conversationDocuments.map((documentName, index) => {
+            const processing = isProcessingDocument && index === conversationDocuments.length - 1;
+            return (
+              <div
+                key={documentName}
+                className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2.5 text-sm"
+              >
+                <Icon name="file" className="h-4 w-4 shrink-0 text-accent" />
+                <span className="min-w-0 flex-1 truncate">{documentName}</span>
+                <span className={`flex shrink-0 items-center gap-1.5 text-xs ${processing ? "text-accent" : "text-muted"}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${processing ? "animate-pulse bg-accent" : "bg-[#5f9b6b]"}`} />
+                  {processing ? "กำลังประมวลผล" : "พร้อมใช้"}
+                </span>
+              </div>
+            );
+          })}
+          {!attachedFile && conversationDocuments.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-line px-3 py-6 text-center text-xs leading-5 text-muted">
+              ยังไม่มีเอกสาร
+              <br />
+              กด + ในช่องพิมพ์เพื่อแนบ PDF หรือ TXT
+            </p>
+          ) : null}
+        </div>
+
+        {sourceCount > 0 ? (
+          <div className="rounded-xl border border-line bg-surface px-3 py-3 text-sm">
+            <p className="text-ink">อ้างอิงแล้ว {sourceCount} ส่วน</p>
+            <p className="mt-1 text-xs leading-5 text-muted">กดที่แหล่งอ้างอิงใต้คำตอบเพื่อดูข้อความต้นฉบับ</p>
+          </div>
+        ) : null}
+      </aside>
 
       <AnimatePresence>
         {isSettingsOpen ? (

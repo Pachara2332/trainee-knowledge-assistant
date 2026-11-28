@@ -8,7 +8,7 @@ function InlineMarkdown({ text }: { text: string }) {
           return (
             <code
               key={`${part}-${index}`}
-              className="rounded border border-border bg-background px-1 py-0.5 font-mono text-[0.9em] font-semibold text-foreground"
+              className="rounded border border-border bg-hover px-1 py-0.5 font-mono text-[0.88em] text-foreground"
             >
               {part.slice(1, -1)}
             </code>
@@ -29,7 +29,7 @@ export function MarkdownMessage({ content }: { content: string }) {
   const blocks = content.split(/\n{2,}/);
 
   return (
-    <div className="space-y-3 text-sm leading-6 text-foreground">
+    <div className="space-y-3 font-serif text-[15.5px] leading-7 text-foreground">
       {blocks.map((block, blockIndex) => {
         const trimmed = block.trim();
 
@@ -41,7 +41,7 @@ export function MarkdownMessage({ content }: { content: string }) {
           return (
             <pre
               key={`${trimmed}-${blockIndex}`}
-              className="overflow-x-auto rounded-2xl border border-border bg-surface p-3 text-xs text-foreground"
+              className="overflow-x-auto rounded-xl border border-border bg-surface p-3 font-mono text-xs text-foreground"
             >
               <code>{trimmed.replace(/^```[a-z]*\n?/i, "").replace(/```$/, "")}</code>
             </pre>
@@ -52,7 +52,7 @@ export function MarkdownMessage({ content }: { content: string }) {
           return (
             <h2
               key={`${trimmed}-${blockIndex}`}
-              className="text-lg font-semibold text-foreground"
+              className="font-serif text-lg font-medium text-foreground"
             >
               {trimmed.slice(2)}
             </h2>

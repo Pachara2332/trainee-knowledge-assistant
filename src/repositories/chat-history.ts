@@ -58,6 +58,7 @@ const MAX_MESSAGES_PER_CONVERSATION = 40;
 
 const globalForChatHistory = globalThis as typeof globalThis & {
   chatHistoryTablesReady?: boolean;
+  chatHistoryTablesPromise?: Promise<void>;
 };
 
 function toIso(value: Date | string) {
@@ -101,6 +102,15 @@ async function ensureChatHistoryTables(pool: PoolLike) {
   if (globalForChatHistory.chatHistoryTablesReady) {
     return;
   }
+
+  globalForChatHistory.chatHistoryTablesPromise ??= createChatHistoryTables(pool).catch((error) => {
+    globalForChatHistory.chatHistoryTablesPromise = undefined;
+    throw error;
+  });
+  await globalForChatHistory.chatHistoryTablesPromise;
+}
+
+async function createChatHistoryTables(pool: PoolLike) {
 
   await pool.query("CREATE EXTENSION IF NOT EXISTS pgcrypto");
   await ensureWorkspaceTables(pool);

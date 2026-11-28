@@ -2,6 +2,21 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "../lib/auth";
 
+const features = [
+  {
+    title: "อัปโหลดเอกสาร",
+    body: "PDF หรือ TXT ระบบแยกข้อความและจัดเก็บให้ค้นได้ทันที",
+  },
+  {
+    title: "ถามตอบจากเนื้อหา",
+    body: "คำตอบอ้างอิงจากเอกสารของคุณ แสดงผลแบบ streaming",
+  },
+  {
+    title: "เก็บประวัติและ workspace",
+    body: "แยกงานเป็น workspace กลับมาคุยต่อได้ทุกเมื่อ",
+  },
+];
+
 export default async function Home() {
   const session = await auth();
 
@@ -10,69 +25,77 @@ export default async function Home() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col bg-[#030303] text-white">
-      <header className="flex h-16 items-center justify-between px-4 sm:px-6">
-        <Link
-          href="/"
-          className="grid h-9 w-9 place-items-center rounded-full border border-[#242424] text-sm font-semibold"
-          aria-label="Knowledge Assistant home"
-        >
-          K
+    <main className="flex min-h-screen flex-col bg-canvas text-ink">
+      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="Knowledge Assistant home">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent font-serif text-base text-on-accent">
+            K
+          </span>
+          <span className="hidden font-serif text-lg sm:inline">Knowledge Assistant</span>
         </Link>
 
-        <nav className="flex items-center gap-2 text-sm font-semibold">
-          <Link
-            className="rounded-full border border-[#252525] px-4 py-2 text-white transition hover:border-[#555]"
-            href="/login"
-          >
-            Sign in
+        <nav className="flex items-center gap-2 text-sm font-medium">
+          <Link className="rounded-lg px-4 py-2 text-ink transition hover:bg-hover" href="/login">
+            เข้าสู่ระบบ
           </Link>
           <Link
-            className="rounded-full bg-white px-4 py-2 text-black transition hover:bg-[#e8e8e8]"
+            className="rounded-lg bg-ink px-4 py-2 text-canvas transition hover:opacity-90"
             href="/register"
           >
-            Sign up
+            สมัครใช้งาน
           </Link>
         </nav>
       </header>
 
-      <section className="flex flex-1 flex-col items-center justify-center px-4 pb-20">
-        <div className="mb-8 flex items-center gap-3">
-          <span className="grid h-14 w-14 place-items-center rounded-full border border-[#303030] bg-[#0d0d0d] text-2xl font-semibold">
-            K
-          </span>
-          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-            Knowledge
-          </h1>
-        </div>
+      <section className="flex flex-1 flex-col items-center justify-center px-4 pb-16 pt-10">
+        <span className="mb-5 text-3xl leading-none text-accent" aria-hidden="true">
+          &#10045;
+        </span>
+        <h1 className="max-w-3xl text-center font-serif text-4xl font-normal leading-tight tracking-tight sm:text-[3.25rem]">
+          คุยกับเอกสารของคุณ
+          <br />
+          ได้คำตอบจากเนื้อหาจริง
+        </h1>
+        <p className="mt-5 max-w-xl text-center text-base leading-7 text-muted">
+          อัปโหลดคู่มือ เอกสารอบรม หรือรายงาน แล้วถามได้เหมือนคุยกับคนที่อ่านมาครบทุกหน้า
+        </p>
 
-        <form className="w-full max-w-[800px]" action="/login">
-          <div className="flex h-[58px] items-center gap-2 rounded-full border border-[#282828] bg-[#171717] px-3 shadow-[0_18px_60px_rgba(0,0,0,0.35)]">
-            <button
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-2xl leading-none text-[#d6d6d6] transition hover:bg-[#252525]"
-              type="button"
-              title="Attach file"
-            >
-              +
-            </button>
+        <form className="mt-10 w-full max-w-[680px]" action="/login">
+          <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface px-4 pb-3 pt-4 shadow-[0_1px_2px_rgba(31,30,27,0.05),0_12px_32px_rgba(31,30,27,0.07)]">
             <input
-              className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-white outline-none placeholder:text-[#8d8d8d]"
-              placeholder="What do you want to know?"
+              className="h-10 w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-muted"
+              placeholder="เช่น สรุปขั้นตอนสำคัญจากคู่มือนี้ให้หน่อย"
               aria-label="Prompt"
+              name="q"
             />
-            <Link
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-base font-semibold text-black"
-              href="/login"
-              aria-label="Start"
-            >
-              &uarr;
-            </Link>
+            <div className="flex items-center gap-2">
+              <span className="grid h-8 w-8 place-items-center rounded-lg border border-line text-lg leading-none text-muted">
+                +
+              </span>
+              <span className="text-xs text-muted">PDF, TXT</span>
+              <button
+                className="ml-auto grid h-8 w-8 place-items-center rounded-lg bg-accent text-base font-semibold text-on-accent transition hover:bg-accent-hover"
+                type="submit"
+                aria-label="Start"
+              >
+                &uarr;
+              </button>
+            </div>
           </div>
         </form>
+
+        <div className="mt-14 grid w-full max-w-4xl gap-3 sm:grid-cols-3">
+          {features.map((feature) => (
+            <div key={feature.title} className="rounded-xl border border-line bg-surface p-5">
+              <p className="font-serif text-base">{feature.title}</p>
+              <p className="mt-1.5 text-sm leading-6 text-muted">{feature.body}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
-      <p className="pb-5 text-center text-xs font-semibold text-[#8d8d8d]">
-        Sign in to save history, upload documents, and continue conversations.
+      <p className="pb-6 text-center text-xs text-muted">
+        เข้าสู่ระบบเพื่อบันทึกประวัติ อัปโหลดเอกสาร และคุยต่อจากเดิม
       </p>
     </main>
   );

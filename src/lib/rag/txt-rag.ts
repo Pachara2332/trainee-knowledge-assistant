@@ -31,12 +31,14 @@ export async function buildDocumentRagContext({
   fullText,
   userQuestion,
   signal,
+  onSources,
 }: {
   workspaceId: string;
   fileName: string;
   fullText: string;
   userQuestion: string;
   signal?: AbortSignal;
+  onSources?: (sources: { fileName: string; chunkIndex: number; excerpt: string }[]) => void;
 }): Promise<string> {
   const chunks = chunkText(fullText);
   if (chunks.length === 0) {
@@ -74,10 +76,21 @@ export async function buildDocumentRagContext({
     queryEmbeddings: [queryEmbedding],
     nResults: Math.min(10, Math.max(3, chunks.length)),
     where: { docKey: { $eq: docKey } },
-    include: [IncludeEnum.Documents, IncludeEnum.Distances],
+    include: [IncludeEnum.Documents, IncludeEnum.Distances, IncludeEnum.Metadatas],
   });
 
   const rows = result.documents?.[0]?.filter((d): d is string => Boolean(d)) ?? [];
+  const metadataRows = result.metadatas?.[0] ?? [];
+
+  onSources?.(
+    (result.documents?.[0] ?? []).flatMap((document, index) => {
+      if (!document) {
+        return [];
+      }
+      const chunkIndex = Number(metadataRows[index]?.chunkIndex ?? index);
+      return [{ fileName, chunkIndex, excerpt: document.slice(0, 400) }];
+    }).slice(0, 4),
+  );
 
   if (rows.length === 0) {
     return [

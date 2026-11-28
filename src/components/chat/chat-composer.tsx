@@ -52,52 +52,55 @@ export function ChatComposer({
       />
 
       {attachedFile ? (
-        <div className="mx-auto mb-3 flex max-w-[800px] items-center gap-3 rounded-2xl border border-[#2a2a2a] bg-[#111] px-3 py-2 text-xs font-semibold text-[#d0d0d0]">
+        <div className="mx-auto mb-3 flex max-w-[760px] items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink">
           <span className="truncate">{attachedFile.name}</span>
           <button
-            className="ml-auto rounded-full px-3 py-1 text-[#9b9b9b] transition hover:bg-[#1d1d1d] hover:text-white"
+            className="ml-auto rounded-full px-3 py-1 text-muted transition hover:bg-hover hover:text-ink"
             type="button"
             onClick={onRemoveFile}
           >
-            Remove
+            เอาออก
           </button>
         </div>
       ) : null}
 
-      <div className="mx-auto flex h-[64px] max-w-[800px] items-center gap-2 rounded-[32px] border border-[#2a2a2a] bg-[#181818] px-4 py-2 shadow-[0_18px_60px_rgba(0,0,0,0.28)] transition focus-within:border-[#4a4a4a]">
-        <button
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-2xl leading-none text-[#f1f1f1] transition hover:bg-[#252525]"
-          type="button"
-          title="Attach PDF or TXT"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          +
-        </button>
+      <div className="mx-auto flex max-w-[760px] flex-col gap-2 rounded-2xl border border-line bg-surface px-4 pb-3 pt-4 shadow-[0_1px_2px_rgba(31,30,27,0.05),0_12px_32px_rgba(31,30,27,0.07)] transition focus-within:border-line-strong">
         <textarea
-          className="h-10 max-h-10 min-h-10 flex-1 resize-none bg-transparent px-1 py-[10px] text-sm font-semibold leading-5 text-white outline-none placeholder:text-[#8d8d8d]"
+          className="max-h-48 min-h-[52px] w-full resize-none bg-transparent text-[15px] leading-6 text-ink outline-none placeholder:text-muted"
           value={input}
           onChange={(event) => onInputChange(event.target.value)}
           onKeyDown={handleTextareaKeyDown}
-          placeholder="How can I help you today?"
-          rows={1}
+          placeholder="ถามอะไรจากเอกสารของคุณก็ได้…"
+          rows={2}
         />
-        {isStreaming ? (
+        <div className="flex items-center gap-2">
           <button
-            className="grid h-10 shrink-0 place-items-center rounded-full border border-[#3a3a3a] px-5 text-sm font-semibold text-white transition hover:bg-[#252525]"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line text-lg leading-none text-muted transition hover:bg-hover hover:text-ink"
             type="button"
-            onClick={onStop}
+            title="Attach PDF or TXT"
+            onClick={() => fileInputRef.current?.click()}
           >
-            Stop
+            +
           </button>
-        ) : (
-          <button
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-base font-semibold text-black transition hover:bg-[#e8e8e8] disabled:cursor-not-allowed disabled:bg-[#2a2a2a] disabled:text-[#777]"
-            disabled={!input.trim()}
-            title="Send"
-          >
-            &uarr;
-          </button>
-        )}
+          <span className="text-xs text-muted">PDF, TXT</span>
+          {isStreaming ? (
+            <button
+              className="ml-auto grid h-8 shrink-0 place-items-center rounded-lg border border-line px-4 text-sm font-medium text-ink transition hover:bg-hover"
+              type="button"
+              onClick={onStop}
+            >
+              หยุด
+            </button>
+          ) : (
+            <button
+              className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent text-base font-semibold text-on-accent transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={!input.trim()}
+              title="Send"
+            >
+              &uarr;
+            </button>
+          )}
+        </div>
       </div>
     </form>
   );

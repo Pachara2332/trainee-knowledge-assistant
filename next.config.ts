@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["chromadb"],
+  serverExternalPackages: ["chromadb", "pdf-parse", "pdfjs-dist"],
   async headers() {
     return [
       {

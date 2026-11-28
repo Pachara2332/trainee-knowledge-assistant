@@ -24,7 +24,7 @@ export function ChatHistoryPanel({
     <div className="fixed left-3 top-[104px] z-20 hidden w-[240px] lg:block">
       <div className="grid gap-2">
         <button
-          className="rounded-xl bg-[#1d1d1d] px-3 py-2 text-left text-sm font-semibold text-white transition hover:bg-[#2a2a2a] disabled:cursor-not-allowed disabled:opacity-45"
+          className="rounded-xl bg-hover px-3 py-2 text-left text-sm font-semibold text-ink transition hover:bg-hover disabled:cursor-not-allowed disabled:opacity-45"
           type="button"
           disabled={isStreaming}
           onClick={onNewChat}
@@ -38,8 +38,8 @@ export function ChatHistoryPanel({
               key={conversation.id}
               className={`flex min-w-0 items-stretch overflow-hidden rounded-xl border ${
                 conversation.id === activeConversationId
-                  ? "border-[#3b3b3b] bg-[#1a1a1a] text-white"
-                  : "border-[#171717] bg-transparent text-[#9b9b9b]"
+                  ? "border-line bg-hover text-ink"
+                  : "border-line bg-transparent text-muted"
               }`}
             >
               <button
@@ -52,7 +52,7 @@ export function ChatHistoryPanel({
                 {displayTitle(conversation.title)}
               </button>
               <button
-                className="border-l border-[#2a2a2a] px-3 text-xs font-semibold text-[#777] transition hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
+                className="border-l border-line px-3 text-xs font-semibold text-muted transition hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
                 type="button"
                 disabled={isStreaming}
                 title={`Delete ${displayTitle(conversation.title)}`}

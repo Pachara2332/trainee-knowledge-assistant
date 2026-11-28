@@ -2,13 +2,13 @@ import Link from "next/link";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { AuthStatusModal } from "../../components/auth/auth-status-modal";
 import { PasswordField } from "../../components/auth/password-field";
-import { auth, signIn } from "../../lib/auth";
+import { auth, oauthProviders, signIn } from "../../lib/auth";
 import { signInWithCredentials } from "../../lib/sign-in-credentials";
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; status?: string }>;
+  searchParams: Promise<{ error?: string; status?: string; q?: string }>;
 }) {
   const session = await auth();
 
@@ -16,11 +16,13 @@ export default async function LoginPage({
     redirect("/chat");
   }
 
-  const { error, status } = await searchParams;
+  const { error, status, q } = await searchParams;
+  const pendingPrompt = q?.trim().slice(0, 2000) ?? "";
   const errorMessage = error ? decodeURIComponent(error) : undefined;
+  const hasOAuth = oauthProviders.google || oauthProviders.github || oauthProviders.line;
 
   return (
-    <main className="assistant-grid min-h-screen overflow-hidden bg-[#151515] px-6 py-10 text-white">
+    <main className="min-h-screen overflow-hidden bg-canvas px-6 py-10 text-ink">
       <AuthStatusModal
         status={error ? "login-error" : status}
         detail={errorMessage}
@@ -28,13 +30,13 @@ export default async function LoginPage({
       <section className="relative mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-xl flex-col justify-center">
         <Link
           href="/"
-          className="absolute left-0 top-0 rounded-full border border-[#333] bg-[#161616] px-4 py-2 text-sm font-semibold text-[#d6d6d6] transition hover:border-[#f4f4f4] hover:text-white"
+          className="absolute left-0 top-0 rounded-lg px-3 py-2 text-sm font-medium text-ink transition hover:border-line-strong hover:text-ink"
         >
           Back to home
         </Link>
         <Link
           href="/"
-          className="mb-12 text-center text-lg font-semibold tracking-tight text-[#f3f3f3]"
+          className="mb-10 flex items-center justify-center gap-2.5 font-serif text-lg text-ink"
         >
           Knowledge Assistant
         </Link>
@@ -48,7 +50,9 @@ export default async function LoginPage({
               await signInWithCredentials({
                 email: String(formData.get("email") ?? ""),
                 password: String(formData.get("password") ?? ""),
-                afterLoginPath: "/chat?status=logged-in",
+                afterLoginPath: formData.get("q")
+                  ? `/chat?status=logged-in&q=${encodeURIComponent(String(formData.get("q")).slice(0, 2000))}`
+                  : "/chat?status=logged-in",
               });
             } catch (error) {
               unstable_rethrow(error);
@@ -60,14 +64,14 @@ export default async function LoginPage({
             }
           }}
         >
-          <h1 className="mb-8 text-center text-4xl font-semibold tracking-tight sm:text-5xl">
+          <h1 className="mb-8 text-center font-serif text-4xl font-normal tracking-tight">
             Log into your account
           </h1>
 
-          <label className="flex flex-col gap-2 text-sm font-semibold text-[#d6d6d6]">
+          <label className="flex flex-col gap-2 text-sm font-semibold text-ink">
             Email
             <input
-              className="h-14 rounded-full border border-[#333] bg-[#161616] px-5 text-base text-white outline-none transition focus:border-[#f4f4f4]"
+              className="h-12 rounded-xl border border-line bg-surface px-5 text-base text-ink outline-none transition focus:border-accent"
               name="email"
               type="email"
               autoComplete="email"
@@ -76,26 +80,30 @@ export default async function LoginPage({
           </label>
 
           <PasswordField autoComplete="current-password" />
+          {pendingPrompt ? <input type="hidden" name="q" value={pendingPrompt} /> : null}
 
           {error ? (
-            <p className="rounded-2xl border border-[#7f2d2d] bg-[#2a1414] px-4 py-3 text-sm font-semibold text-[#ffb4b4]">
+            <p className="rounded-2xl border border-danger-line bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
               {errorMessage || "Invalid email or password."}
             </p>
           ) : null}
 
-          <button className="mt-2 h-14 rounded-full border border-[#333] bg-[#f4f4f4] px-5 text-base font-semibold text-[#151515] transition hover:bg-white cursor-pointer">
+          <button className="mt-2 h-12 w-full rounded-xl bg-accent px-5 text-base font-medium text-on-accent transition hover:bg-accent-hover cursor-pointer">
             Login with email
           </button>
         </form>
 
+        {hasOAuth ? (
+        <>
         <div className="relative my-6 flex items-center justify-center">
-          <span className="absolute w-full border-t border-[#222]" />
-          <span className="relative bg-[#151515] px-4 text-sm font-medium text-[#777]">
+          <span className="absolute w-full border-t border-line" />
+          <span className="relative bg-canvas px-4 text-sm font-medium text-muted">
             Or continue with
           </span>
         </div>
 
         <div className="flex flex-col gap-3">
+          {oauthProviders.google ? (
           <form
             action={async () => {
               "use server";
@@ -104,7 +112,7 @@ export default async function LoginPage({
           >
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-3 h-14 rounded-full border border-[#2a2a2a] bg-[#111] px-5 text-base font-semibold text-[#e4e4e4] transition-all duration-300 hover:border-[#444] hover:bg-[#1a1a1a] hover:scale-[1.01] cursor-pointer"
+              className="flex w-full items-center justify-center gap-3 h-12 rounded-xl border border-line bg-surface px-5 text-base font-semibold text-ink transition-all duration-300 hover:border-line-strong hover:bg-hover cursor-pointer"
             >
               <svg className="h-5 w-5" viewBox="0 0 24 24">
                 <path
@@ -128,6 +136,9 @@ export default async function LoginPage({
             </button>
           </form>
 
+          ) : null}
+
+          {oauthProviders.github ? (
           <form
             action={async () => {
               "use server";
@@ -136,7 +147,7 @@ export default async function LoginPage({
           >
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-3 h-14 rounded-full border border-[#2a2a2a] bg-[#111] px-5 text-base font-semibold text-[#e4e4e4] transition-all duration-300 hover:border-[#444] hover:bg-[#1a1a1a] hover:scale-[1.01] cursor-pointer"
+              className="flex w-full items-center justify-center gap-3 h-12 rounded-xl border border-line bg-surface px-5 text-base font-semibold text-ink transition-all duration-300 hover:border-line-strong hover:bg-hover cursor-pointer"
             >
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
                 <path
@@ -149,6 +160,9 @@ export default async function LoginPage({
             </button>
           </form>
 
+          ) : null}
+
+          {oauthProviders.line ? (
           <form
             action={async () => {
               "use server";
@@ -157,7 +171,7 @@ export default async function LoginPage({
           >
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-3 h-14 rounded-full border border-[#1b3d26] bg-[#0c1f13] px-5 text-base font-semibold text-[#a3e6b7] transition-all duration-300 hover:border-[#2d663f] hover:bg-[#122e1d] hover:scale-[1.01] cursor-pointer"
+              className="flex w-full items-center justify-center gap-3 h-12 rounded-xl border border-line bg-surface px-5 text-base font-semibold text-ink transition-all duration-300 hover:border-line-strong hover:bg-hover cursor-pointer"
             >
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M24 10.3c0-4.75-5.38-8.61-12-8.61S0 5.55 0 10.3c0 4.25 4.28 7.82 10.07 8.5a.65.65 0 0 1 .46.33l.19.82c.11.45.05.9-.13 1.28-.15.3-.43.51-.78.58-.29.06-.32.22-.07.39.2.14.54.34.88.34a2.23 2.23 0 0 0 2.22-1.89l.3-1.86a.54.54 0 0 1 .37-.43c5.68-.8 10.01-4.36 10.01-8.58zM6.9 13.08a.38.38 0 0 1-.38.38H4.21a.38.38 0 0 1-.38-.38V7.52a.38.38 0 0 1 .38-.38h.42a.38.38 0 0 1 .38.38v.38zm1.88 0a.38.38 0 0 1-.38.38h-.42a.38.38 0 0 1-.38-.38V7.52a.38.38 0 0 1 .38-.38h.42a.38.38 0 0 1 .38.38v5.56zm5.82 0a.38.38 0 0 1-.38.38h-.46a.39.39 0 0 1-.32-.16l-2.07-2.92v2.7a.38.38 0 0 1-.38.38h-.42a.38.38 0 0 1-.38-.38V7.52a.38.38 0 0 1 .38-.38h.46c.13 0 .25.06.32.16l2.07 2.92v-2.7a.38.38 0 0 1 .38-.38h.42a.38.38 0 0 1 .38.38v5.56zm4.18-2.61h-1.49v1.23h1.49a.38.38 0 0 1 .38.38v.38a.38.38 0 0 1-.38.38H15.4a.38.38 0 0 1-.38-.38V7.52a.38.38 0 0 1 .38-.38h2.3a.38.38 0 0 1 .38.38v.38a.38.38 0 0 1-.38.38h-1.49v1.17h1.49a.38.38 0 0 1 .38.38v.38a.38.38 0 0 1-.38.39z" />
@@ -165,11 +179,14 @@ export default async function LoginPage({
               <span>LINE</span>
             </button>
           </form>
+          ) : null}
         </div>
+        </>
+        ) : null}
 
-        <p className="mt-8 text-center text-base text-[#b8b8b8]">
+        <p className="mt-8 text-center text-base text-muted">
           Don&apos;t have an account?{" "}
-          <Link className="font-semibold text-white" href="/register">
+          <Link className="font-semibold text-ink" href="/register">
             Sign up
           </Link>
         </p>

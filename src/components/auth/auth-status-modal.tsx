@@ -11,22 +11,22 @@ const statusCopy: Record<
   "logged-in": {
     title: "Signed in",
     message: "Your workspace is ready.",
-    toneClass: "border-[#244d36] bg-[#102016] text-[#baf7cf]",
+    toneClass: "border-line bg-surface text-ink",
   },
   "logged-out": {
     title: "Signed Out",
     message: "Your session has been closed.",
-    toneClass: "border-[#333] bg-[#151515] text-[#dcdcdc]",
+    toneClass: "border-line bg-canvas text-ink",
   },
   "login-error": {
     title: "Unable to sign in",
     message: "Invalid email or password. Please try again.",
-    toneClass: "border-[#5b2525] bg-[#2a1010] text-[#ffb4b4]",
+    toneClass: "border-danger-line bg-danger-soft text-danger",
   },
   "register-error": {
     title: "Unable to create account",
     message: "Please check the form details and try again.",
-    toneClass: "border-[#5b2525] bg-[#2a1010] text-[#ffb4b4]",
+    toneClass: "border-danger-line bg-danger-soft text-danger",
   },
 };
 
@@ -63,23 +63,23 @@ export function AuthStatusModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 grid place-items-center bg-[rgba(31,30,27,0.35)] px-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-status-title"
     >
-      <div className="w-full max-w-sm rounded-3xl border border-[#242424] bg-[#0b0b0b] p-5 text-white shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
+      <div className="w-full max-w-sm rounded-3xl border border-line bg-surface p-5 text-ink shadow-[0_1px_2px_rgba(31,30,27,0.05),0_12px_32px_rgba(31,30,27,0.07)]">
         <div className={`mb-4 inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${copy.toneClass}`}>
           Status
         </div>
         <h2 id="auth-status-title" className="text-2xl font-semibold tracking-tight">
           {copy.title}
         </h2>
-        <p className="mt-3 text-sm font-semibold leading-6 text-[#a8a8a8]">
+        <p className="mt-3 text-sm font-semibold leading-6 text-muted">
           {detail || copy.message}
         </p>
         <button
-          className="mt-5 w-full rounded-full border border-[#2a2a2a] bg-white px-4 py-3 text-sm font-semibold text-black transition hover:bg-[#e8e8e8]"
+          className="mt-5 w-full rounded-full border border-line bg-accent px-4 py-3 text-sm font-semibold text-on-accent transition hover:bg-hover"
           type="button"
           onClick={() => setIsOpen(false)}
         >

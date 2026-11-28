@@ -131,7 +131,11 @@ export async function POST(request: Request) {
   }
 
   let attachmentForModel = attachment;
+  let sources: { fileName: string; chunkIndex: number; excerpt: string }[] = [];
   const chromaUrl = process.env.CHROMA_URL?.trim();
+  const collectSources = (next: typeof sources) => {
+    sources = next;
+  };
 
   if (attachment?.mimeType === "text/plain" && attachment.text) {
     try {
@@ -142,6 +146,7 @@ export async function POST(request: Request) {
             fullText: attachment.text,
             userQuestion: messages[messages.length - 1].content,
             signal: request.signal,
+            onSources: collectSources,
           })
         : buildExtractedDocumentContext({
             fileName: attachment.name,
@@ -168,6 +173,7 @@ export async function POST(request: Request) {
             fullText: extracted.text,
             userQuestion: messages[messages.length - 1].content,
             signal: request.signal,
+            onSources: collectSources,
           })
         : buildExtractedDocumentContext({
             fileName: attachment.name,
@@ -190,6 +196,10 @@ export async function POST(request: Request) {
       let answer = "";
       let usage: TokenUsage | null = null;
       let provider: string | null = null;
+
+      if (sources.length > 0) {
+        sendEvent(controller, "sources", { sources });
+      }
 
       try {
         await streamAiAnswer({

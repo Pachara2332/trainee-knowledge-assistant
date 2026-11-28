@@ -53,14 +53,14 @@ function prettyJson(value: unknown) {
 
 function stepTone(status: AgentStep["status"]) {
   if (status === "completed") {
-    return "border-[#2f6f55] bg-[#102018] text-[#baf3d7]";
+    return "border-line bg-surface text-ink";
   }
 
   if (status === "failed") {
-    return "border-[#704040] bg-[#241111] text-[#ffc4c4]";
+    return "border-danger-line bg-danger-soft text-danger";
   }
 
-  return "border-[#675c38] bg-[#211d10] text-[#ffe7a3]";
+  return "border-line bg-surface text-ink";
 }
 
 function Avatar({ label }: { label: string }) {
@@ -328,13 +328,13 @@ export function AgentClient({
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
             <div className="mx-auto grid w-full max-w-3xl gap-5">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
+                <p className="text-xs font-semibold text-muted">
                   Current Status
                 </p>
                 <div className="mt-2 flex items-center gap-3">
                   <span
                     className={`h-2.5 w-2.5 rounded-full ${
-                      isRunning ? "animate-pulse bg-[#d7b85c]" : "bg-[#5fbf8f]"
+                      isRunning ? "animate-pulse bg-canvas" : "bg-canvas"
                     }`}
                   />
                   <p className="text-lg font-semibold">{status}</p>
@@ -361,10 +361,10 @@ export function AgentClient({
                       className={`rounded-md border p-4 ${
                         message.role === "user"
                           ? "border-border bg-surface"
-                          : "border-[#2f3d4c] bg-[#0d141b]"
+                          : "border-line bg-surface"
                       }`}
                     >
-                      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-muted">
+                      <p className="mb-3 text-xs font-semibold text-muted">
                         {message.role === "user" ? "Goal" : "Final Result"}
                       </p>
                       <MarkdownMessage content={message.content} />
@@ -376,7 +376,7 @@ export function AgentClient({
           </div>
 
           {error ? (
-            <div className="mx-auto mb-3 w-[min(100%-2rem,768px)] rounded-md border border-[#704040] bg-[#241111] px-4 py-3 text-sm font-semibold text-[#ffc4c4]">
+            <div className="mx-auto mb-3 w-[min(100%-2rem,768px)] rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
               {error}
             </div>
           ) : null}
@@ -392,7 +392,7 @@ export function AgentClient({
               />
               {isRunning ? (
                 <button
-                  className="h-12 rounded-md border border-[#704040] px-5 text-sm font-semibold text-[#ffc4c4] transition hover:bg-[#241111] sm:h-auto"
+                  className="h-12 rounded-md border border-danger-line px-5 text-sm font-semibold text-danger transition hover:bg-danger-soft sm:h-auto"
                   type="button"
                   onClick={() => abortRef.current?.abort()}
                 >
@@ -474,12 +474,12 @@ export function AgentClient({
                       <p className="mt-2 text-xs font-semibold">{step.error}</p>
                     ) : null}
                     {step.input !== undefined ? (
-                      <pre className="mt-3 max-h-40 overflow-auto rounded bg-black/20 p-2 text-xs">
+                      <pre className="mt-3 max-h-40 overflow-auto rounded bg-hover p-2 text-xs">
                         {prettyJson(step.input)}
                       </pre>
                     ) : null}
                     {step.output !== undefined ? (
-                      <pre className="mt-3 max-h-56 overflow-auto rounded bg-black/20 p-2 text-xs">
+                      <pre className="mt-3 max-h-56 overflow-auto rounded bg-hover p-2 text-xs">
                         {prettyJson(step.output)}
                       </pre>
                     ) : null}

@@ -235,15 +235,15 @@ export function UploadClient({ email }: { email?: string | null }) {
   }
 
   return (
-    <section className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden border-4 border-[#1C1B1A] bg-[#E7E1D6] text-[#1C1B1A] shadow-[18px_18px_0_#1C1B1A]">
-      <div className="grid gap-3 border-b-4 border-[#1C1B1A] bg-[#1C1B1A] px-4 py-3 text-sm text-white sm:grid-cols-[1fr_auto] sm:items-center">
-        <div className="font-black uppercase tracking-wider text-[#E7E1D6]">
-          Upload operator: <span className="text-[#C89B3C]">{email}</span>
+    <section className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden border border-line bg-canvas text-ink shadow-sm">
+      <div className="grid gap-3 border-b border-line bg-surface px-4 py-3 text-sm text-ink sm:grid-cols-[1fr_auto] sm:items-center">
+        <div className="font-semibold text-ink">
+          Upload operator: <span className="text-accent">{email}</span>
         </div>
         <TokenUsageBadge totalTokens={totalTokens} />
       </div>
 
-      <div className="grid gap-3 border-b-4 border-[#1C1B1A] bg-white p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+      <div className="grid gap-3 border-b border-line bg-accent p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <input
           ref={fileInputRef}
           className="hidden"
@@ -253,10 +253,10 @@ export function UploadClient({ email }: { email?: string | null }) {
         />
 
         <div className="min-w-0">
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-[#8E3A3A]">
+          <p className="text-xs font-semibold text-danger">
             Document
           </p>
-          <p className="mt-1 truncate text-sm font-black">
+          <p className="mt-1 truncate text-sm font-semibold">
             {documentAttachment
               ? `${documentAttachment.name} (${documentAttachment.mimeType})`
               : "No file loaded"}
@@ -265,7 +265,7 @@ export function UploadClient({ email }: { email?: string | null }) {
 
         <div className="flex flex-wrap gap-3">
           <button
-            className="comic-impact border-2 border-[#1C1B1A] bg-[#C89B3C] px-4 py-2 text-xs font-black uppercase tracking-wider text-[#1C1B1A] shadow-[4px_4px_0_#1C1B1A]"
+            className="border-2 border-line bg-accent px-4 py-2 text-xs font-semibold text-ink shadow-sm"
             type="button"
             onClick={() => fileInputRef.current?.click()}
           >
@@ -273,7 +273,7 @@ export function UploadClient({ email }: { email?: string | null }) {
           </button>
           {documentAttachment ? (
             <button
-              className="comic-impact border-2 border-[#1C1B1A] bg-[#8E3A3A] px-4 py-2 text-xs font-black uppercase tracking-wider text-white shadow-[4px_4px_0_#1C1B1A]"
+              className="border-2 border-line bg-danger-soft px-4 py-2 text-xs font-semibold text-ink shadow-sm"
               type="button"
               onClick={clearDocument}
             >
@@ -286,15 +286,15 @@ export function UploadClient({ email }: { email?: string | null }) {
       <MessageList messages={messages} />
 
       {error ? (
-        <div className="border-t-4 border-[#1C1B1A] bg-[#8E3A3A] px-4 py-3 text-sm font-black uppercase tracking-wider text-white">
+        <div className="border-t border-line bg-danger-soft px-4 py-3 text-sm font-semibold text-ink">
           {error}
         </div>
       ) : null}
 
-      <form className="border-t-4 border-[#1C1B1A] bg-white p-4" onSubmit={handleAsk}>
+      <form className="border-t border-line bg-accent p-4" onSubmit={handleAsk}>
         <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
           <textarea
-            className="min-h-14 resize-none border-4 border-[#1C1B1A] bg-[#E7E1D6] px-3 py-3 text-sm font-semibold text-[#1C1B1A] outline-none transition focus:bg-white focus:shadow-[6px_6px_0_#4F6F86]"
+            className="min-h-14 resize-none border border-line bg-canvas px-3 py-3 text-sm font-semibold text-ink outline-none transition focus:bg-accent focus:shadow-sm"
             value={question}
             rows={2}
             placeholder="Ask about the uploaded document..."
@@ -304,7 +304,7 @@ export function UploadClient({ email }: { email?: string | null }) {
 
           {isStreaming ? (
             <button
-              className="comic-impact min-h-14 border-4 border-[#1C1B1A] bg-[#8E3A3A] px-6 text-sm font-black uppercase tracking-wider text-white shadow-[7px_7px_0_#1C1B1A]"
+              className="min-h-14 border border-line bg-danger-soft px-6 text-sm font-semibold text-ink shadow-sm"
               type="button"
               onClick={() => abortRef.current?.abort()}
             >
@@ -312,7 +312,7 @@ export function UploadClient({ email }: { email?: string | null }) {
             </button>
           ) : (
             <button
-              className="comic-impact min-h-14 border-4 border-[#1C1B1A] bg-[#C89B3C] px-8 text-sm font-black uppercase tracking-wider text-[#1C1B1A] shadow-[7px_7px_0_#1C1B1A] disabled:cursor-not-allowed disabled:opacity-45"
+              className="min-h-14 border border-line bg-accent px-8 text-sm font-semibold text-ink shadow-sm disabled:cursor-not-allowed disabled:opacity-45"
               disabled={!question.trim() || !documentAttachment}
             >
               Ask

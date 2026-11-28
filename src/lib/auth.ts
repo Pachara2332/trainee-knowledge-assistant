@@ -6,6 +6,12 @@ import GitHub from "next-auth/providers/github";
 import Line from "next-auth/providers/line";
 import { findUserByEmail, createOAuthUser } from "./users";
 
+export const oauthProviders = {
+  google: Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET),
+  github: Boolean(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET),
+  line: Boolean(process.env.AUTH_LINE_ID && process.env.AUTH_LINE_SECRET),
+};
+
 export const {
   handlers: { GET, POST },
   auth,
@@ -77,18 +83,30 @@ export const {
     },
   },
   providers: [
-    Google({
-      clientId: process.env.AUTH_GOOGLE_ID,
-      clientSecret: process.env.AUTH_GOOGLE_SECRET,
-    }),
-    GitHub({
-      clientId: process.env.AUTH_GITHUB_ID,
-      clientSecret: process.env.AUTH_GITHUB_SECRET,
-    }),
-    Line({
-      clientId: process.env.AUTH_LINE_ID,
-      clientSecret: process.env.AUTH_LINE_SECRET,
-    }),
+    ...(oauthProviders.google
+      ? [
+          Google({
+            clientId: process.env.AUTH_GOOGLE_ID,
+            clientSecret: process.env.AUTH_GOOGLE_SECRET,
+          }),
+        ]
+      : []),
+    ...(oauthProviders.github
+      ? [
+          GitHub({
+            clientId: process.env.AUTH_GITHUB_ID,
+            clientSecret: process.env.AUTH_GITHUB_SECRET,
+          }),
+        ]
+      : []),
+    ...(oauthProviders.line
+      ? [
+          Line({
+            clientId: process.env.AUTH_LINE_ID,
+            clientSecret: process.env.AUTH_LINE_SECRET,
+          }),
+        ]
+      : []),
     Credentials({
       credentials: {
         email: { label: "Email", type: "email" },

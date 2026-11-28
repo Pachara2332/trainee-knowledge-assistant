@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { getGeminiApiKeys } from "../chat/gemini";
 
-const EMBED_MODEL = "text-embedding-004";
+const EMBED_MODEL = "gemini-embedding-001";
 const EMBED_TIMEOUT_MS = 15_000;
 
 type BatchEmbedResponse = {
@@ -36,6 +36,7 @@ export async function embedTexts(texts: string[], signal?: AbortSignal): Promise
         requests: texts.map((text) => ({
           model: `models/${EMBED_MODEL}`,
           content: { parts: [{ text }] },
+          outputDimensionality: 768,
         })),
       }),
     },

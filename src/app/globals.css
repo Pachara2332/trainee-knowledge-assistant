@@ -1,54 +1,74 @@
 @import "tailwindcss";
 
 :root {
-  --background: #050505;
-  --foreground: #f7f7f7;
-  --muted: #a3a3a3;
-  --surface: #111214;
-  --border: #2a2b31;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-surface: var(--surface);
-  --color-border: var(--border);
-  --font-sans: var(--font-kanit), var(--font-sans), sans-serif;
-  --font-mono: "Courier New", Courier, monospace;
-}
-
-.light {
-  --background: #f7f7f8;
-  --foreground: #111215;
-  --muted: #555a63;
+  --canvas: #faf9f5;
+  --sidebar: #f3f1ea;
   --surface: #ffffff;
-  --border: #d5d8de;
-  -webkit-font-smoothing: auto;
-  -moz-osx-font-smoothing: auto;
+  --hover: #ece9e0;
+  --line: #e4e0d5;
+  --line-strong: #c9c4b6;
+  --ink: #1f1e1b;
+  --muted: #77736a;
+  --accent: #c8643f;
+  --accent-hover: #b0532f;
+  --on-accent: #ffffff;
+  --danger: #a13a1e;
+  --danger-soft: #fbece6;
+  --danger-line: #efc2b2;
 }
 
 .dark {
-  --background: #050505;
-  --foreground: #f7f7f7;
-  --muted: #a3a3a3;
-  --surface: #111214;
-  --border: #2a2b31;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --canvas: #262624;
+  --sidebar: #1f1e1d;
+  --surface: #30302e;
+  --hover: #3a3936;
+  --line: #3e3d3a;
+  --line-strong: #5a5853;
+  --ink: #f4f3ee;
+  --muted: #a6a39a;
+  --accent: #d4744f;
+  --accent-hover: #e0865f;
+  --on-accent: #ffffff;
+  --danger: #f2a58c;
+  --danger-soft: #3a2620;
+  --danger-line: #6b3a2c;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-sidebar: var(--sidebar);
+  --color-surface: var(--surface);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-border: var(--line);
+  --font-sans: var(--font-thai-sans), sans-serif;
+  --font-serif: var(--font-thai-serif), Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-kanit), var(--font-sans), sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-thai-sans), sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* ── Custom Scrollbar ── */
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -61,7 +81,7 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: var(--line-strong);
   border-radius: 9999px;
 }
 

@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
-import { Kanit, Inter } from "next/font/google";
+import { IBM_Plex_Sans_Thai, Noto_Serif_Thai } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
+const thaiSans = IBM_Plex_Sans_Thai({
+  weight: ["300", "400", "500", "600", "700"],
+  subsets: ["thai", "latin"],
+  variable: "--font-thai-sans",
   display: "swap",
 });
 
-const kanit = Kanit({
-  weight: ["300", "400", "500", "600", "700"],
+const thaiSerif = Noto_Serif_Thai({
+  weight: ["400", "500", "600"],
   subsets: ["thai", "latin"],
-  variable: "--font-kanit",
+  variable: "--font-thai-serif",
   display: "swap",
 });
 
@@ -26,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`h-full antialiased dark ${inter.variable} ${kanit.variable}`} suppressHydrationWarning>
+    <html lang="th" className={`h-full antialiased ${thaiSans.variable} ${thaiSerif.variable}`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

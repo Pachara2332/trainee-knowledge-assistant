@@ -12,7 +12,7 @@ const starterMessages: Message[] = [
     id: "welcome",
     role: "assistant",
     content:
-      "**Ready when you are.** Ask anything from your trainee knowledge base, or attach a TXT/PDF for document context.",
+      "**พร้อมแล้ว** ถามอะไรก็ได้ หรือแนบไฟล์ PDF/TXT เพื่อถามจากเนื้อหาในเอกสาร",
   },
 ];
 
